@@ -2061,18 +2061,29 @@ attribute vec3 aNormal;
 uniform mat4 uMVP;
 uniform mat4 uModel;
 varying vec3 vNormal;
+varying vec3 vWorldPos;
 void main() {
-  vNormal = mat3(uModel) * aNormal;
+  vec4 worldPos = uModel * vec4(aPosition, 1.0);
+  vWorldPos = worldPos.xyz;
+  vNormal = normalize(mat3(uModel) * aNormal);
   gl_Position = uMVP * vec4(aPosition, 1.0);
 }`;
 const RUNNER_FRAG = `precision mediump float;
 varying vec3 vNormal;
+varying vec3 vWorldPos;
 uniform vec3 uColor;
 uniform vec3 uLightDir;
 void main() {
   vec3 n = normalize(vNormal);
-  float diff = max(dot(n, normalize(uLightDir)), 0.0);
-  gl_FragColor = vec4(uColor * (0.35 + 0.65 * diff), 1.0);
+  vec3 l = normalize(uLightDir);
+  float diff = max(dot(n, l), 0.0);
+  float hemi = n.y * 0.5 + 0.5;
+  float rim = pow(1.0 - max(dot(n, normalize(vec3(0.0, 0.4, -1.0))), 0.0), 2.5) * 0.22;
+  float shade = 0.28 + 0.18 * hemi + 0.56 * diff + rim;
+  float fog = clamp((vWorldPos.z + 8.0) / 38.0, 0.0, 1.0);
+  vec3 skyFog = vec3(0.42, 0.66, 0.90);
+  vec3 lit = uColor * shade;
+  gl_FragColor = vec4(mix(lit, skyFog, fog * 0.45), 1.0);
 }`;
 function runnerVecSub(a, b) {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -2199,48 +2210,105 @@ class RunnerGL {
     gl.vertexAttribPointer(this.aNorm, 3, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, this.box.count);
   }
-  draw(model) {
-    const gl = this.gl;
-    gl.clearColor(0.5, 0.7, 0.9, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(this.program);
-    gl.uniform3fv(this.uLightDir, [0.4, 0.8, 0.4]);
-    const view = runnerMat4.lookAt([0, 2.5, -6], [0, 0.5, 5], [0, 1, 0]);
-    const proj = runnerMat4.perspective(Math.PI / 3, this.width / this.height, 0.1, 100);
-    this._vp = runnerMat4.multiply(proj, view);
-    this.drawBox(runnerMat4.multiply(runnerMat4.translate(0, -0.1, 12), runnerMat4.scale(40, 0.1, 40)), [0.3, 0.55, 0.3]);
-    this.drawBox(runnerMat4.multiply(runnerMat4.translate(0, 0, 12), runnerMat4.scale(5, 0.02, 40)), [0.45, 0.45, 0.45]);
-    for (const e of model.entities) {
-      if (e.z > RUNNER_Z_MAX || e.z < -1.5) continue;
-      const ex = runnerWorldX(e.lane);
-      if (e.kind === 'coin') {
-        const spin = Math.max(0.15, Math.abs(Math.cos(model.animTime * 4 + e.z)));
-        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 0.6, e.z), runnerMat4.scale(0.4 * spin, 0.4, 0.4)), [1.0, 0.85, 0.1]);
-      } else if (e.kind === 'train') {
-        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 1.0, e.z), runnerMat4.scale(1.3, 2.0, 3.0)), [0.75, 0.15, 0.15]);
-      } else if (e.kind === 'low') {
-        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 0.3, e.z), runnerMat4.scale(1.3, 0.5, 0.4)), [1.0, 0.55, 0.0]);
-      } else if (e.kind === 'high') {
-        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 1.5, e.z), runnerMat4.scale(1.3, 0.5, 0.3)), [0.5, 0.5, 0.55]);
-      } else {
-        const color = e.kind === 'magnet' ? [1.0, 0.3, 1.0] : e.kind === 'shield' ? [0.3, 1.0, 1.0] : [1.0, 1.0, 0.3];
-        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 0.6, e.z), runnerMat4.scale(0.5, 0.5, 0.5)), color);
-      }
+  drawPart(x, y, z, sx, sy, sz, color) {
+    const m = runnerMat4.multiply(
+      runnerMat4.translate(x, y, z),
+      runnerMat4.scale(sx, sy, sz)
+    );
+    this.drawBox(m, color);
+  }
+  drawTrack(model) {
+    this.drawPart(0, -0.16, 13, 44, 0.16, 44, [0.24, 0.52, 0.26]);
+    this.drawPart(0, -0.05, 13, 5.4, 0.1, 42, [0.32, 0.33, 0.36]);
+    const tieSpacing = 2.0;
+    const offset = ((model.distance * 0.35) % tieSpacing + tieSpacing) % tieSpacing;
+    for (let z = -2 - offset; z <= RUNNER_Z_MAX + 2; z += tieSpacing) {
+      this.drawPart(0, 0.01, z, 4.9, 0.04, 0.32, [0.22, 0.16, 0.12]);
     }
-    const px = runnerWorldX(model.laneX);
-    let py = 0.6;
+    for (let lane = 0; lane < 3; lane++) {
+      const lx = runnerWorldX(lane);
+      this.drawPart(lx - 0.36, 0.05, 13, 0.08, 0.07, 42, [0.72, 0.75, 0.80]);
+      this.drawPart(lx + 0.36, 0.05, 13, 0.08, 0.07, 42, [0.72, 0.75, 0.80]);
+    }
+    for (let z = -2 - offset * 2; z <= RUNNER_Z_MAX + 2; z += 4.0) {
+      this.drawPart(-3.1, 0.45, z, 0.14, 0.9, 0.14, [0.85, 0.85, 0.88]);
+      this.drawPart(3.1, 0.45, z, 0.14, 0.9, 0.14, [0.85, 0.85, 0.88]);
+    }
+  }
+  drawEntity(e, animTime) {
+    const ex = runnerWorldX(e.lane);
+    if (e.kind === 'coin') {
+      const spin = Math.max(0.14, Math.abs(Math.cos(animTime * 5 + e.z)));
+      const bob = Math.sin(animTime * 4 + e.z) * 0.08;
+      this.drawPart(ex, 0.65 + bob, e.z, 0.46 * spin, 0.46, 0.14, [1.0, 0.84, 0.1]);
+      this.drawPart(ex, 0.65 + bob, e.z, 0.14 * spin, 0.22, 0.18, [1.0, 0.95, 0.45]);
+    } else if (e.kind === 'train') {
+      this.drawPart(ex, 1.05, e.z, 1.32, 1.85, 3.1, [0.76, 0.16, 0.16]);
+      this.drawPart(ex, 2.04, e.z, 1.18, 0.14, 2.95, [0.88, 0.88, 0.92]);
+      this.drawPart(ex, 1.15, e.z, 1.36, 0.22, 3.12, [0.95, 0.92, 0.75]);
+      this.drawPart(ex, 0.28, e.z - 1.58, 1.24, 0.34, 0.14, [0.22, 0.22, 0.25]);
+    } else if (e.kind === 'low') {
+      this.drawPart(ex, 0.42, e.z, 1.28, 0.36, 0.24, [1.0, 0.52, 0.0]);
+      this.drawPart(ex, 0.42, e.z, 1.30, 0.12, 0.26, [1.0, 0.92, 0.2]);
+      this.drawPart(ex - 0.52, 0.16, e.z, 0.12, 0.32, 0.22, [0.3, 0.3, 0.34]);
+      this.drawPart(ex + 0.52, 0.16, e.z, 0.12, 0.32, 0.22, [0.3, 0.3, 0.34]);
+    } else if (e.kind === 'high') {
+      this.drawPart(ex, 1.62, e.z, 1.36, 0.44, 0.28, [0.36, 0.40, 0.48]);
+      this.drawPart(ex, 1.62, e.z, 1.38, 0.12, 0.30, [1.0, 0.85, 0.1]);
+      this.drawPart(ex - 0.62, 1.05, e.z, 0.1, 2.1, 0.14, [0.45, 0.48, 0.54]);
+      this.drawPart(ex + 0.62, 1.05, e.z, 0.1, 2.1, 0.14, [0.45, 0.48, 0.54]);
+    } else {
+      const bob = Math.sin(animTime * 5 + e.z) * 0.1;
+      const color = e.kind === 'magnet' ? [1.0, 0.28, 1.0] : e.kind === 'shield' ? [0.25, 0.95, 1.0] : [1.0, 1.0, 0.25];
+      this.drawPart(ex, 0.72 + bob, e.z, 0.54, 0.54, 0.54, color);
+      this.drawPart(ex, 0.72 + bob, e.z, 0.26, 0.26, 0.62, [1.0, 1.0, 1.0]);
+    }
+  }
+  drawRunner(model, px) {
+    let jumpOffset = 0;
     if (model.jumpT > 0) {
       const prog = 1 - model.jumpT / 0.55;
-      py += Math.sin(prog * Math.PI) * 1.5;
+      jumpOffset = Math.sin(prog * Math.PI) * 1.55;
     }
-    const bodyScale = model.rollT > 0 ? 0.5 : 1;
-    this.drawBox(runnerMat4.multiply(runnerMat4.translate(px, py, 0), runnerMat4.scale(0.6, 0.7 * bodyScale, 0.4)), [1.0, 0.85, 0.15]);
-    if (model.rollT <= 0) {
-      this.drawBox(runnerMat4.multiply(runnerMat4.translate(px, py + 0.55, 0), runnerMat4.scale(0.4, 0.4, 0.4)), [0.95, 0.75, 0.55]);
+    const stride = model.state === 'running' ? Math.sin(model.animTime * 16) : 0;
+    if (model.rollT > 0) {
+      this.drawPart(px, 0.34 + jumpOffset, 0, 0.62, 0.42, 0.58, [0.18, 0.48, 0.88]);
+      this.drawPart(px, 0.46 + jumpOffset, -0.25, 0.42, 0.38, 0.38, [0.95, 0.75, 0.55]);
+    } else {
+      const baseY = 0.68 + jumpOffset;
+      this.drawPart(px, baseY, 0, 0.58, 0.66, 0.36, [0.18, 0.48, 0.88]);
+      this.drawPart(px, baseY + 0.52, 0, 0.42, 0.42, 0.42, [0.95, 0.75, 0.55]);
+      this.drawPart(px, baseY + 0.76, -0.04, 0.45, 0.14, 0.52, [0.92, 0.22, 0.22]);
+      this.drawPart(px - 0.16, baseY - 0.52 + stride * 0.12, stride * 0.22, 0.2, 0.46, 0.22, [0.22, 0.25, 0.32]);
+      this.drawPart(px + 0.16, baseY - 0.52 - stride * 0.12, -stride * 0.22, 0.2, 0.46, 0.22, [0.22, 0.25, 0.32]);
+      this.drawPart(px - 0.38, baseY + 0.04 - stride * 0.16, -stride * 0.2, 0.16, 0.42, 0.16, [0.95, 0.75, 0.55]);
+      this.drawPart(px + 0.38, baseY + 0.04 + stride * 0.16, stride * 0.2, 0.16, 0.42, 0.16, [0.95, 0.75, 0.55]);
     }
     if (model.shieldT > 0) {
-      this.drawBox(runnerMat4.multiply(runnerMat4.translate(px, py, 0), runnerMat4.scale(0.9, 1.1, 0.7)), [0.2, 0.9, 0.9]);
+      this.drawPart(px, 0.82 + jumpOffset, 0, 0.95, 1.35, 0.85, [0.2, 0.9, 0.95]);
     }
+  }
+  draw(model) {
+    const gl = this.gl;
+    gl.clearColor(0.42, 0.66, 0.90, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.program);
+    gl.uniform3fv(this.uLightDir, [0.45, 0.82, -0.35]);
+    const px = runnerWorldX(model.laneX);
+    const jumpY = model.jumpT > 0 ? Math.sin((1 - model.jumpT / 0.55) * Math.PI) * 1.55 : 0;
+    const shakeX = model.shakeT > 0 ? Math.sin(model.animTime * 55) * model.shakeT * 0.45 : 0;
+    const shakeY = model.shakeT > 0 ? Math.cos(model.animTime * 48) * model.shakeT * 0.35 : 0;
+    const eye = [px * 0.55 + shakeX, 3.15 + jumpY * 0.35 + shakeY, -7.2];
+    const target = [px * 0.25 + shakeX * 0.5, 0.95 + jumpY * 0.25, 7.5];
+    const view = runnerMat4.lookAt(eye, target, [0, 1, 0]);
+    const proj = runnerMat4.perspective(Math.PI / 3.1, this.width / this.height, 0.1, 100);
+    this._vp = runnerMat4.multiply(proj, view);
+    this.drawTrack(model);
+    for (const e of model.entities) {
+      if (e.z > RUNNER_Z_MAX || e.z < -1.5) continue;
+      this.drawEntity(e, model.animTime);
+    }
+    this.drawRunner(model, px);
   }
   dispose() {
     const gl = this.gl;
@@ -2268,6 +2336,9 @@ function runnerDrawHud(ctx, model) {
   ctx.fillStyle = '#ffff00';
   ctx.font = 'bold 16px "Courier New", monospace';
   ctx.fillText('SCORE', 12, 14);
+  ctx.fillStyle = '#a0e8ff';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.fillText('SPEED ' + model.speed.toFixed(1) + 'x', 110, 14);
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 22px "Courier New", monospace';
   ctx.fillText(String(model.score), 12, 34);
