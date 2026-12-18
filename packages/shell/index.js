@@ -47,6 +47,11 @@ export function installShell(sys) {
     icon: 'network',
     id: 'internet',
     shortcut: true
+  }, {
+    name: 'Surf Runner 98',
+    icon: 'windows',
+    id: 'runner',
+    shortcut: true
   }];
   const programItem = (id, title, ic) => ({
     label: title || sys.apps.get(id)?.title || id,
