@@ -1893,6 +1893,360 @@ function openHearts(sys, args) {
   newGame();
   return win;
 }
+/** 3-lane endless runner — pure model. */
+export class RunnerModel {
+  constructor(rng = Math.random) {
+    this.rng = rng;
+    this.reset();
+  }
+  reset() {
+    this.lane = 1;
+    this.laneX = 1;
+    this.jumpT = 0;
+    this.rollT = 0;
+    this.state = 'idle';
+    this.speed = 1;
+    this.distance = 0;
+    this.coins = 0;
+    this.score = 0;
+    this.entities = [];
+    this.spawnTimer = 0.6;
+  }
+  start() { if (this.state === 'idle') this.state = 'running'; }
+  left() { if (this.state === 'running' && this.lane > 0) this.lane--; }
+  right() { if (this.state === 'running' && this.lane < 2) this.lane++; }
+  jump() { if (this.state === 'running' && this.jumpT <= 0 && this.rollT <= 0) this.jumpT = 0.5; }
+  roll() { if (this.state === 'running' && this.rollT <= 0 && this.jumpT <= 0) this.rollT = 0.4; }
+  tick(dt) {
+    if (this.state !== 'running') return;
+    this.speed = Math.min(4, 1 + this.distance * 0.002);
+    this.distance += this.speed * dt * 12;
+    this.jumpT = Math.max(0, this.jumpT - dt);
+    this.rollT = Math.max(0, this.rollT - dt);
+    this.laneX += (this.lane - this.laneX) * Math.min(1, dt * 14);
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this.spawn();
+      this.spawnTimer = Math.max(0.35, 0.75 - this.distance * 0.0004) * (0.7 + this.rng() * 0.6);
+    }
+    const dz = this.speed * dt * 15;
+    for (const e of this.entities) e.z -= dz;
+    for (const e of this.entities) {
+      if (e.passed || e.z > 0) continue;
+      e.passed = true;
+      if (Math.abs(e.lane - this.lane) >= 0.5) continue;
+      if (e.kind === 'coin') { this.coins++; continue; }
+      const jumping = this.jumpT > 0;
+      const rolling = this.rollT > 0;
+      if (e.kind === 'train') { this.state = 'over'; break; }
+      if (e.kind === 'low' && !jumping) { this.state = 'over'; break; }
+      if (e.kind === 'high' && !rolling) { this.state = 'over'; break; }
+    }
+    this.entities = this.entities.filter(e => e.z > -1);
+    this.score = Math.floor(this.distance) + this.coins * 10;
+  }
+  spawn() {
+    const laneCount = 1 + Math.floor(this.rng() * 2);
+    const order = [0, 1, 2].sort(() => this.rng() - 0.5);
+    for (let i = 0; i < laneCount; i++) {
+      const lane = order[i];
+      const r = this.rng();
+      let kind;
+      if (r < 0.15) kind = 'coin';
+      else if (r < 0.55) kind = 'train';
+      else if (r < 0.78) kind = 'low';
+      else kind = 'high';
+      this.entities.push({ kind, lane, z: 30, passed: false });
+    }
+  }
+}
+const RUNNER_W = 320,
+  RUNNER_H = 240,
+  RUNNER_HORIZON = 90,
+  RUNNER_PLAYER_Y = 200;
+function runnerProject(lane, z) {
+  const t = clamp(1 - z / 30, 0, 1);
+  const spread = 100 * t + 10;
+  return {
+    x: RUNNER_W / 2 + (lane - 1) * spread,
+    y: RUNNER_HORIZON + (RUNNER_PLAYER_Y - RUNNER_HORIZON) * t,
+    scale: 0.35 + 0.65 * t
+  };
+}
+function runnerDraw(ctx, model) {
+  const sky = ctx.createLinearGradient(0, 0, 0, RUNNER_HORIZON);
+  sky.addColorStop(0, '#004080');
+  sky.addColorStop(1, '#8080ff');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, RUNNER_W, RUNNER_HORIZON);
+  ctx.fillStyle = '#404040';
+  ctx.fillRect(0, RUNNER_HORIZON, RUNNER_W, RUNNER_H - RUNNER_HORIZON);
+  ctx.strokeStyle = '#ffff00';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const edge of [-0.5, 0.5]) {
+    const near = runnerProject(edge, 0);
+    const far = runnerProject(edge, 30);
+    ctx.moveTo(near.x, near.y);
+    ctx.lineTo(far.x, far.y);
+  }
+  ctx.stroke();
+  const sorted = model.entities.slice().sort((a, b) => b.z - a.z);
+  for (const e of sorted) {
+    const p = runnerProject(e.lane, e.z);
+    if (p.scale <= 0.1) continue;
+    const s = p.scale;
+    if (e.kind === 'coin') {
+      const r = 8 * s;
+      ctx.fillStyle = '#ffcc00';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#806000';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#ffff80';
+      ctx.fillRect(Math.floor(p.x - r * 0.3), Math.floor(p.y - r * 0.5), Math.max(1, Math.floor(r * 0.3)), Math.max(1, Math.floor(r * 0.3)));
+    } else if (e.kind === 'train') {
+      const w = 60 * s,
+        h = 80 * s;
+      ctx.fillStyle = '#c00000';
+      ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+      ctx.fillStyle = '#404040';
+      ctx.fillRect(p.x - w / 2, p.y - h * 0.2, w, h * 0.2);
+      ctx.fillStyle = '#80c0ff';
+      for (let i = 0; i < 2; i++) ctx.fillRect(Math.floor(p.x - w / 2 + 5 * s + i * w * 0.4), Math.floor(p.y - h * 0.8), Math.max(1, Math.floor(w * 0.25)), Math.max(1, Math.floor(h * 0.3)));
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.floor(p.x - w / 2), Math.floor(p.y - h), Math.floor(w), Math.floor(h));
+    } else if (e.kind === 'low') {
+      const w = 50 * s,
+        h = 16 * s;
+      ctx.fillStyle = '#ff8000';
+      ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.floor(p.x - w / 2), Math.floor(p.y - h), Math.floor(w), Math.floor(h));
+    } else if (e.kind === 'high') {
+      const w = 50 * s,
+        h = 40 * s;
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(p.x - w / 2, p.y - h, w, h);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(Math.floor(p.x - 1 * s), Math.floor(p.y - h - 8 * s), Math.max(1, Math.floor(2 * s)), Math.max(1, Math.floor(8 * s)));
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.floor(p.x - w / 2), Math.floor(p.y - h), Math.floor(w), Math.floor(h));
+    }
+  }
+  const pp = runnerProject(model.laneX, 0);
+  let yOff = 0,
+    squash = 1;
+  if (model.jumpT > 0) {
+    const prog = 1 - model.jumpT / 0.5;
+    yOff = -Math.sin(prog * Math.PI) * 40;
+  }
+  if (model.rollT > 0) squash = 0.5;
+  const pw = 20 * (0.6 + 0.4 * squash),
+    ph = 40 * squash;
+  ctx.fillStyle = '#ffff00';
+  ctx.fillRect(Math.floor(pp.x - pw / 2), Math.floor(pp.y - ph + yOff), Math.floor(pw), Math.floor(ph));
+  ctx.fillStyle = '#c08040';
+  ctx.fillRect(Math.floor(pp.x - pw / 2), Math.floor(pp.y - ph - 10 + yOff), Math.floor(pw), 10);
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(Math.floor(pp.x - pw / 2), Math.floor(pp.y - ph - 10 + yOff), Math.floor(pw), Math.floor(ph + 10));
+  ctx.fillStyle = '#ffff00';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('SCORE ' + model.score, 8, 16);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('COINS ' + model.coins, 8, 30);
+  if (model.state === 'idle') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 80, RUNNER_W, 80);
+    ctx.fillStyle = '#ffff00';
+    ctx.font = 'bold 20px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('SURF RUNNER 98', RUNNER_W / 2, 110);
+    ctx.font = '11px "Courier New", monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('Press SPACE or ENTER to start', RUNNER_W / 2, 135);
+  } else if (model.state === 'over') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 80, RUNNER_W, 80);
+    ctx.fillStyle = '#ff4040';
+    ctx.font = 'bold 20px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('GAME OVER', RUNNER_W / 2, 110);
+    ctx.font = '11px "Courier New", monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('Score ' + model.score + ' — Press SPACE or ENTER', RUNNER_W / 2, 135);
+  } else if (model.state === 'paused') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect(0, 80, RUNNER_W, 80);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSED', RUNNER_W / 2, 110);
+    ctx.font = '11px "Courier New", monospace';
+    ctx.fillText('Press P to resume', RUNNER_W / 2, 135);
+  }
+  ctx.textAlign = 'left';
+}
+function openRunner(sys, args) {
+  const win = sys.wm.create({
+    title: 'Surf Runner 98',
+    icon: 'windows',
+    width: 520,
+    height: 460,
+    minWidth: 360,
+    minHeight: 300,
+    resizable: true,
+    x: args.x,
+    y: args.y
+  });
+  win.body.classList.add('games-window', 'runner-host');
+  sys.menuBar(win, [{
+    label: 'Game',
+    items: [{
+      label: 'New Game',
+      shortcut: 'F2',
+      action: () => {
+        model.reset();
+        model.start();
+        last = 0;
+      }
+    }, {
+      label: 'Pause',
+      shortcut: 'P',
+      action: () => {
+        if (model.state === 'running') model.state = 'paused';
+        else if (model.state === 'paused') model.state = 'running';
+      }
+    }, {
+      type: 'separator'
+    }, {
+      label: 'Best Score…',
+      action: () => dialog(sys, 'Best Score', 'Best: ' + sys.settings.get('games.runner.best', 0))
+    }, {
+      type: 'separator'
+    }, {
+      label: 'Exit',
+      action: () => win.close()
+    }]
+  }, {
+    label: 'Help',
+    items: [{
+      label: 'How to Play',
+      action: () => dialog(sys, 'Surf Runner 98', 'Arrow keys or WASD switch lanes.\n\nSpace / Up = jump over low barriers.\n\nDown = roll under high barriers.\n\nAvoid trains by switching lanes.\n\nCollect coins for bonus points.')
+    }]
+  }]);
+  const wrapper = element('div', 'runner-wrapper');
+  wrapper.tabIndex = 0;
+  wrapper.setAttribute('aria-label', 'Surf Runner 98 game');
+  const canvas = document.createElement('canvas');
+  canvas.width = RUNNER_W;
+  canvas.height = RUNNER_H;
+  canvas.className = 'runner-canvas';
+  wrapper.append(canvas);
+  win.body.append(wrapper);
+  const status = statusBar(sys, win, 'Press SPACE to start');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  let model = new RunnerModel();
+  let last = 0,
+    raf = 0,
+    alive = true,
+    recordedBest = false;
+  let best = sys.settings.get('games.runner.best', 0);
+  let lastStatus = '';
+  const resize = () => {
+    const r = wrapper.getBoundingClientRect();
+    let cw = r.width,
+      ch = cw * 3 / 4;
+    if (ch > r.height) {
+      ch = r.height;
+      cw = ch * 4 / 3;
+    }
+    canvas.style.width = Math.max(1, Math.floor(cw)) + 'px';
+    canvas.style.height = Math.max(1, Math.floor(ch)) + 'px';
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(wrapper);
+  addCleanup(win, () => ro.disconnect());
+  const loop = now => {
+    if (!alive) return;
+    raf = requestAnimationFrame(loop);
+    if (!last) {
+      last = now;
+      return;
+    }
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    model.tick(dt);
+    runnerDraw(ctx, model);
+    const text = model.state === 'idle' ? 'Press SPACE to start. Arrow keys to move.' : model.state === 'running' ? 'Distance: ' + Math.floor(model.distance) + 'm · Coins: ' + model.coins : model.state === 'paused' ? 'Paused. Press P to resume.' : 'Game over. Press SPACE to play again.';
+    if (text !== lastStatus) {
+      status.textContent = text;
+      lastStatus = text;
+    }
+    if (model.state === 'over' && !recordedBest) {
+      recordedBest = true;
+      if (model.score > best) {
+        best = model.score;
+        sys.settings.set('games.runner.best', best);
+        sys.notify('New best score: ' + best);
+      }
+    } else if (model.state === 'running') recordedBest = false;
+  };
+  raf = requestAnimationFrame(loop);
+  const onKey = e => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
+      e.preventDefault();
+      model.left();
+    } else if (k === 'ArrowRight' || k === 'd' || k === 'D') {
+      e.preventDefault();
+      model.right();
+    } else if (k === 'ArrowUp' || k === 'w' || k === 'W') {
+      e.preventDefault();
+      model.jump();
+    } else if (k === 'ArrowDown' || k === 's' || k === 'S') {
+      e.preventDefault();
+      model.roll();
+    } else if (k === ' ' || k === 'Enter') {
+      e.preventDefault();
+      if (model.state === 'idle') model.start();
+      else if (model.state === 'over') {
+        model.reset();
+        model.start();
+        last = 0;
+      } else model.jump();
+    } else if (k === 'F2') {
+      e.preventDefault();
+      model.reset();
+      model.start();
+      last = 0;
+    } else if (k === 'p' || k === 'P') {
+      e.preventDefault();
+      if (model.state === 'running') model.state = 'paused';
+      else if (model.state === 'paused') model.state = 'running';
+    }
+  };
+  win.el.addEventListener('keydown', onKey);
+  wrapper.addEventListener('pointerdown', () => wrapper.focus());
+  addCleanup(win, () => {
+    alive = false;
+    cancelAnimationFrame(raf);
+    win.el.removeEventListener('keydown', onKey);
+  });
+  requestAnimationFrame(() => {
+    resize();
+    wrapper.focus();
+  });
+  return win;
+}
 export function registerGames(sys) {
   sys.registerApp({
     id: 'minesweeper',
@@ -1917,5 +2271,11 @@ export function registerGames(sys) {
     title: 'Hearts',
     icon: 'hearts',
     open: args => openHearts(sys, args || {})
+  });
+  sys.registerApp({
+    id: 'runner',
+    title: 'Surf Runner 98',
+    icon: 'windows',
+    open: args => openRunner(sys, args || {})
   });
 }

@@ -67,7 +67,7 @@ export function installShell(sys) {
     }, {
       label: 'Games',
       icon: 'folder',
-      items: [programItem('freecell', 'FreeCell', 'freecell'), programItem('hearts', 'Hearts', 'hearts'), programItem('minesweeper', 'Minesweeper', 'minesweeper'), programItem('solitaire', 'Solitaire', 'solitaire')]
+      items: [programItem('freecell', 'FreeCell', 'freecell'), programItem('hearts', 'Hearts', 'hearts'), programItem('minesweeper', 'Minesweeper', 'minesweeper'), programItem('solitaire', 'Solitaire', 'solitaire'), programItem('runner', 'Surf Runner 98', 'windows')]
     }, {
       label: 'System Tools',
       icon: 'folder',

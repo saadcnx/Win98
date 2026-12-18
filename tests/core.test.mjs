@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VirtualFileSystem, normalizePath } from '../packages/core/index.js';
 import { CalculatorEngine } from '../packages/accessories/index.js';
-import { MinesweeperModel, PatienceModel, HeartsModel } from '../packages/games/index.js';
+import { MinesweeperModel, PatienceModel, HeartsModel, RunnerModel } from '../packages/games/index.js';
 function volume() {
   const v = new VirtualFileSystem();
   v.emit = function () {
@@ -169,4 +169,49 @@ test('Hearts completes a legal 13-trick hand with conserved penalty points', () 
   assert.equal(moves, 52);
   assert.equal(m.roundPoints.reduce((a, b) => a + b, 0), 26);
   assert.equal(m.hands.flat().length, 0);
+});
+test('Runner advances distance before any collision', () => {
+  const m = new RunnerModel(() => 0.5);
+  m.start();
+  for (let i = 0; i < 10; i++) m.tick(0.05);
+  assert.ok(m.distance > 0);
+  assert.equal(m.state, 'running');
+});
+test('Runner left/right stay within 3 lanes', () => {
+  const m = new RunnerModel(() => 0.5);
+  m.start();
+  m.left(); m.left(); m.left();
+  assert.equal(m.lane, 0);
+  m.right(); m.right(); m.right();
+  assert.equal(m.lane, 2);
+});
+test('Runner train collision ends the game', () => {
+  const m = new RunnerModel(() => 0.5);
+  m.start();
+  m.entities.push({ kind: 'train', lane: 1, z: 1, passed: false });
+  for (let i = 0; i < 3; i++) m.tick(0.05);
+  assert.equal(m.state, 'over');
+});
+test('Runner coin in player lane is collected', () => {
+  const m = new RunnerModel(() => 0.5);
+  m.start();
+  m.entities.push({ kind: 'coin', lane: 1, z: 1, passed: false });
+  for (let i = 0; i < 3; i++) m.tick(0.05);
+  assert.equal(m.coins, 1);
+});
+test('Runner jump clears a low barrier', () => {
+  const m = new RunnerModel(() => 0.5);
+  m.start();
+  m.jump();
+  m.entities.push({ kind: 'low', lane: 1, z: 1, passed: false });
+  for (let i = 0; i < 3; i++) m.tick(0.05);
+  assert.equal(m.state, 'running');
+});
+test('Runner roll clears a high barrier', () => {
+  const m = new RunnerModel(() => 0.5);
+  m.start();
+  m.roll();
+  m.entities.push({ kind: 'high', lane: 1, z: 1, passed: false });
+  for (let i = 0; i < 3; i++) m.tick(0.05);
+  assert.equal(m.state, 'running');
 });
