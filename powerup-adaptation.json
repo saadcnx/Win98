@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "operation": "slice",
+  "source": {
+    "collection": "itch-io:1487773",
+    "member": "PowerUps/PickUp_Items-Sheet.png",
+    "archiveSha256": "38e08de59a1cb61ccc86c9d030d380445fca090e2f21698641364ae4e28ce03c",
+    "memberSha256": "c458dfbd630e8c67e7708c747fa66b45d1e8c2f4214255f1292a97d563e04eb8"
+  },
+  "cells": [
+    {
+      "output": "runner-power-magnet.png",
+      "rect": [
+        80,
+        16,
+        96,
+        32
+      ]
+    },
+    {
+      "output": "runner-power-shield.png",
+      "rect": [
+        96,
+        16,
+        112,
+        32
+      ]
+    },
+    {
+      "output": "runner-power-double.png",
+      "rect": [
+        112,
+        0,
+        128,
+        16
+      ]
+    }
+  ],
+  "method": "Pillow crop; original pixels and alpha preserved; no resampling"
+}

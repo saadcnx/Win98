@@ -1,205 +1,142 @@
-[
-  {
-    "key": "my-computer",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/my-computer-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/computer_explorer_1.png",
-    "filename": "my-computer-16.png"
-  },
-  {
-    "key": "my-computer",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/my-computer-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/computer_explorer_3.png",
-    "filename": "my-computer-32.png"
-  },
-  {
-    "key": "my-documents",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/my-documents-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/directory_open_file_mydocs_3.png",
-    "filename": "my-documents-16.png"
-  },
-  {
-    "key": "my-documents",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/my-documents-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/directory_open_file_mydocs_1.png",
-    "filename": "my-documents-32.png"
-  },
-  {
-    "key": "network",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/network-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/network_normal_two_pcs_3.png",
-    "filename": "network-16.png"
-  },
-  {
-    "key": "network",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/network-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/network_normal_two_pcs_2.png",
-    "filename": "network-32.png"
-  },
-  {
-    "key": "recycle-bin",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/recycle-bin-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/recycle_bin_empty_3.png",
-    "filename": "recycle-bin-16.png"
-  },
-  {
-    "key": "recycle-bin",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/recycle-bin-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/recycle_bin_empty_2.png",
-    "filename": "recycle-bin-32.png"
-  },
-  {
-    "key": "recycle-bin-full",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/recycle-bin-full-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/recycle_bin_full_5.png",
-    "filename": "recycle-bin-full-16.png"
-  },
-  {
-    "key": "recycle-bin-full",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/recycle-bin-full-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/recycle_bin_full_3.png",
-    "filename": "recycle-bin-full-32.png"
-  },
-  {
-    "key": "internet-explorer",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/internet-explorer-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/msie1_4.png",
-    "filename": "internet-explorer-16.png"
-  },
-  {
-    "key": "internet-explorer",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/internet-explorer-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/msie1_1.png",
-    "filename": "internet-explorer-32.png"
-  },
-  {
-    "key": "folder",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/folder-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/directory_closed_1.png",
-    "filename": "folder-16.png"
-  },
-  {
-    "key": "folder",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/folder-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/directory_closed_3.png",
-    "filename": "folder-32.png"
-  },
-  {
-    "key": "notepad",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/notepad-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/notepad_3.png",
-    "filename": "notepad-16.png"
-  },
-  {
-    "key": "notepad",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/notepad-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/notepad_4.png",
-    "filename": "notepad-32.png"
-  },
-  {
-    "key": "paint",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/paint-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/paint_old_1.png",
-    "filename": "paint-16.png"
-  },
-  {
-    "key": "paint",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/paint-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/paint_old_0.png",
-    "filename": "paint-32.png"
-  },
-  {
-    "key": "calculator",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/calculator-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/calculator_1.png",
-    "filename": "calculator-16.png"
-  },
-  {
-    "key": "calculator",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/calculator-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/calculator_0.png",
-    "filename": "calculator-32.png"
-  },
-  {
-    "key": "solitaire",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/solitaire-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/game_solitaire_1.png",
-    "filename": "solitaire-16.png"
-  },
-  {
-    "key": "solitaire",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/solitaire-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/game_solitaire_0.png",
-    "filename": "solitaire-32.png"
-  },
-  {
-    "key": "control-panel",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/control-panel-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/directory_control_panel_1.png",
-    "filename": "control-panel-16.png"
-  },
-  {
-    "key": "control-panel",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/control-panel-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/directory_control_panel_2.png",
-    "filename": "control-panel-32.png"
-  },
-  {
-    "key": "minesweeper",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/minesweeper-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/minesweeper_0.png",
-    "filename": "minesweeper-32.png"
-  },
-  {
-    "key": "minesweeper",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/minesweeper-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/game_mine_1_1.png",
-    "filename": "minesweeper-16.png"
-  },
-  {
-    "key": "windows",
-    "size": 16,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/windows-16.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/windows_4.png",
-    "filename": "windows-16.png"
-  },
-  {
-    "key": "windows",
-    "size": 22,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/windows-22.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/windows_5.png",
-    "filename": "windows-22.png"
-  },
-  {
-    "key": "windows",
-    "size": 32,
-    "file": "/workspace/scratch/39e29cc46e91/reference-assets/selected/windows-32.png",
-    "source": "https://raw.githubusercontent.com/alexh/vintage-icons/main/static/icons/windows_0.png",
-    "filename": "windows-32.png"
-  }
-]
+{
+  "schemaVersion": 1,
+  "pack": "retro-runner-assets",
+  "files": [
+    {
+      "file": "runner-coin.png",
+      "source_member": "/source-coin/coins/G1.png",
+      "operation": "direct_copy",
+      "dimensions": [
+        64,
+        64
+      ],
+      "mode": "P",
+      "sha256": "494ae803de587d2619b60a25d0dc045c50240691fda9c41608420cb62361531a"
+    },
+    {
+      "file": "runner-player-run.png",
+      "source_member": "/source-character/Sprite Pack 6/4 - Orange/Walking (32 x 32).png",
+      "operation": "direct_copy",
+      "dimensions": [
+        192,
+        32
+      ],
+      "mode": "RGB",
+      "sha256": "8878a7c6e4b9b81d702926288a507e9708ee60c2be99ededf3f7e0048f3c666d"
+    },
+    {
+      "file": "runner-player-jump.png",
+      "source_member": "/source-character/Sprite Pack 6/4 - Orange/Jumping (32 x 32).png",
+      "operation": "direct_copy",
+      "dimensions": [
+        32,
+        32
+      ],
+      "mode": "RGB",
+      "sha256": "9bafa50f117a1b99069497826f193323a37b80793a0cd3c2151971a47cc7c366"
+    },
+    {
+      "file": "runner-player-roll.png",
+      "source_member": "/source-character/Sprite Pack 6/4 - Orange/Rolling (32 x 32).png",
+      "operation": "direct_copy",
+      "dimensions": [
+        192,
+        32
+      ],
+      "mode": "RGB",
+      "sha256": "7b243472d6629610552ac02199d218fec317bf24180f3b0818a35f8ff6a9a0b1"
+    },
+    {
+      "file": "runner-train.png",
+      "source_member": "/source-train/western-kit__Train.png",
+      "operation": "direct_copy",
+      "dimensions": [
+        2132,
+        1117
+      ],
+      "mode": "RGBA",
+      "sha256": "f61acf7e0e9d8dc8594fe6955ff5dad0b7a3b52835a9315efdb8338b302397d0"
+    },
+    {
+      "file": "runner-barrier-low.png",
+      "source_member": "/source-obstacle/PNG/Obstacles/barrelGreen_side_damaged.png",
+      "operation": "direct_copy",
+      "dimensions": [
+        44,
+        62
+      ],
+      "mode": "RGBA",
+      "sha256": "1d63fea2f2206b3a94fd29f77246bedb931a5fc4b4915a2e999f9fffec864984"
+    },
+    {
+      "file": "runner-barrier-high.png",
+      "source_member": "/source-obstacle/PNG/Obstacles/barrelGreen_up.png",
+      "operation": "direct_copy",
+      "dimensions": [
+        48,
+        48
+      ],
+      "mode": "RGBA",
+      "sha256": "48eb27b1a57762e3c837d20afedb494fd706913706ca51c25f7dadb878420016"
+    },
+    {
+      "file": "runner-power-magnet.png",
+      "source_member": "PowerUps/PickUp_Items-Sheet.png",
+      "operation": "crop",
+      "crop_box_xyxy": [
+        80,
+        16,
+        96,
+        32
+      ],
+      "dimensions": [
+        16,
+        16
+      ],
+      "mode": "RGBA",
+      "role_note": "Closest blue utility-icon crop; the catalog sheet does not label a magnet specifically.",
+      "sha256": "a570d8131d145494ea1c68023a7d9d614af8d1a105a854d1758f1252c133d473"
+    },
+    {
+      "file": "runner-power-shield.png",
+      "source_member": "PowerUps/PickUp_Items-Sheet.png",
+      "operation": "crop",
+      "crop_box_xyxy": [
+        96,
+        16,
+        112,
+        32
+      ],
+      "dimensions": [
+        16,
+        16
+      ],
+      "mode": "RGBA",
+      "role_note": "Closest blue defensive-icon crop; the catalog sheet does not label a shield specifically.",
+      "sha256": "951e948b07fa1c7f8c9655fdb8e09db942dbb58213635ba4d4b089247a46e13e"
+    },
+    {
+      "file": "runner-power-double.png",
+      "source_member": "PowerUps/PickUp_Items-Sheet.png",
+      "operation": "crop",
+      "crop_box_xyxy": [
+        112,
+        0,
+        128,
+        16
+      ],
+      "dimensions": [
+        16,
+        16
+      ],
+      "mode": "RGBA",
+      "role_note": "Gold bonus-icon crop for the 2X-score role; the catalog sheet does not contain a literal 2X label.",
+      "sha256": "ee024b7d302530aa08802dfeb68ff6f8f31f31a6dd565b091cd3f2db701e255a"
+    }
+  ],
+  "optional_not_included": [
+    "runner-16.png",
+    "runner-32.png"
+  ],
+  "optional_note": "No directly matching Win98 app-icon set was found in the checked catalog coverage; generic pixel icon substitutes were not mislabeled as Win98 assets."
+}
