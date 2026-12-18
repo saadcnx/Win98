@@ -2225,81 +2225,17 @@ class RunnerGL {
   drawTrack(model) {
     this.drawPart(0, -0.18, 14, 52, 0.16, 52, [0.20, 0.54, 0.28]);
     this.drawPart(0, -0.06, 14, 6.2, 0.12, 46, [0.28, 0.30, 0.35]);
-    this.drawPart(0, -0.02, 14, 5.5, 0.04, 46, [0.16, 0.17, 0.20]);
-    const tieSpacing = 2.0;
+    const tieSpacing = 4.0;
     const offset = ((model.distance * 0.35) % tieSpacing + tieSpacing) % tieSpacing;
-    for (let z = -2 - offset; z <= RUNNER_Z_MAX + 3; z += tieSpacing) {
-      this.drawPart(0, 0.01, z, 5.1, 0.04, 0.32, [0.24, 0.17, 0.12]);
+    for (let z = -2 - offset; z <= RUNNER_Z_MAX + 2; z += tieSpacing) {
+      this.drawPart(0, 0.01, z, 5.1, 0.04, 0.36, [0.24, 0.17, 0.12]);
+      this.drawPart(-3.2, 0.5, z, 0.16, 1.0, 0.16, [0.90, 0.90, 0.94]);
+      this.drawPart(3.2, 0.5, z, 0.16, 1.0, 0.16, [0.90, 0.90, 0.94]);
     }
     for (let lane = 0; lane < 3; lane++) {
       const lx = runnerWorldX(lane);
       this.drawPart(lx - 0.36, 0.05, 14, 0.08, 0.07, 46, [0.76, 0.79, 0.85]);
       this.drawPart(lx + 0.36, 0.05, 14, 0.08, 0.07, 46, [0.76, 0.79, 0.85]);
-    }
-    for (let z = -2 - offset; z <= RUNNER_Z_MAX + 4; z += 4.0) {
-      this.drawPart(-3.25, 0.55, z, 0.16, 1.1, 0.16, [0.92, 0.92, 0.95]);
-      this.drawPart(-3.25, 1.02, z, 0.22, 0.12, 0.22, [0.22, 0.58, 0.92]);
-      this.drawPart(3.25, 0.55, z, 0.16, 1.1, 0.16, [0.92, 0.92, 0.95]);
-      this.drawPart(3.25, 1.02, z, 0.22, 0.12, 0.22, [0.95, 0.45, 0.20]);
-    }
-    for (let z = 4 - offset * 0.5; z <= RUNNER_Z_MAX + 6; z += 9.0) {
-      this.drawPart(-6.2, 1.6, z, 1.4, 3.2, 1.4, [0.34, 0.46, 0.62]);
-      this.drawPart(-6.2, 3.3, z, 1.6, 0.22, 1.6, [0.95, 0.82, 0.32]);
-      this.drawPart(6.2, 1.2, z + 3.0, 1.5, 2.4, 1.5, [0.38, 0.54, 0.44]);
-      this.drawPart(6.2, 2.5, z + 3.0, 1.7, 0.2, 1.7, [0.92, 0.52, 0.28]);
-    }
-  }
-  drawEntity(e, animTime) {
-    const ex = runnerWorldX(e.lane);
-    if (e.kind === 'coin') {
-      const spin = Math.max(0.14, Math.abs(Math.cos(animTime * 5 + e.z)));
-      const bob = Math.sin(animTime * 4 + e.z) * 0.08;
-      this.drawPart(ex, 0.65 + bob, e.z, 0.46 * spin, 0.46, 0.14, [1.0, 0.84, 0.1]);
-      this.drawPart(ex, 0.65 + bob, e.z, 0.14 * spin, 0.22, 0.18, [1.0, 0.95, 0.45]);
-    } else if (e.kind === 'train') {
-      this.drawPart(ex, 1.05, e.z, 1.32, 1.85, 3.1, [0.76, 0.16, 0.16]);
-      this.drawPart(ex, 2.04, e.z, 1.18, 0.14, 2.95, [0.88, 0.88, 0.92]);
-      this.drawPart(ex, 1.15, e.z, 1.36, 0.22, 3.12, [0.95, 0.92, 0.75]);
-      this.drawPart(ex, 0.28, e.z - 1.58, 1.24, 0.34, 0.14, [0.22, 0.22, 0.25]);
-    } else if (e.kind === 'low') {
-      this.drawPart(ex, 0.42, e.z, 1.28, 0.36, 0.24, [1.0, 0.52, 0.0]);
-      this.drawPart(ex, 0.42, e.z, 1.30, 0.12, 0.26, [1.0, 0.92, 0.2]);
-      this.drawPart(ex - 0.52, 0.16, e.z, 0.12, 0.32, 0.22, [0.3, 0.3, 0.34]);
-      this.drawPart(ex + 0.52, 0.16, e.z, 0.12, 0.32, 0.22, [0.3, 0.3, 0.34]);
-    } else if (e.kind === 'high') {
-      this.drawPart(ex, 1.62, e.z, 1.36, 0.44, 0.28, [0.36, 0.40, 0.48]);
-      this.drawPart(ex, 1.62, e.z, 1.38, 0.12, 0.30, [1.0, 0.85, 0.1]);
-      this.drawPart(ex - 0.62, 1.05, e.z, 0.1, 2.1, 0.14, [0.45, 0.48, 0.54]);
-      this.drawPart(ex + 0.62, 1.05, e.z, 0.1, 2.1, 0.14, [0.45, 0.48, 0.54]);
-    } else {
-      const bob = Math.sin(animTime * 5 + e.z) * 0.1;
-      const color = e.kind === 'magnet' ? [1.0, 0.28, 1.0] : e.kind === 'shield' ? [0.25, 0.95, 1.0] : [1.0, 1.0, 0.25];
-      this.drawPart(ex, 0.72 + bob, e.z, 0.54, 0.54, 0.54, color);
-      this.drawPart(ex, 0.72 + bob, e.z, 0.26, 0.26, 0.62, [1.0, 1.0, 1.0]);
-    }
-  }
-  drawRunner(model, px) {
-    let jumpOffset = 0;
-    if (model.jumpT > 0) {
-      const prog = 1 - model.jumpT / 0.55;
-      jumpOffset = Math.sin(prog * Math.PI) * 1.55;
-    }
-    const stride = model.state === 'running' ? Math.sin(model.animTime * 16) : 0;
-    if (model.rollT > 0) {
-      this.drawPart(px, 0.34 + jumpOffset, 0, 0.62, 0.42, 0.58, [0.18, 0.48, 0.88]);
-      this.drawPart(px, 0.46 + jumpOffset, -0.25, 0.42, 0.38, 0.38, [0.95, 0.75, 0.55]);
-    } else {
-      const baseY = 0.68 + jumpOffset;
-      this.drawPart(px, baseY, 0, 0.58, 0.66, 0.36, [0.18, 0.48, 0.88]);
-      this.drawPart(px, baseY + 0.52, 0, 0.42, 0.42, 0.42, [0.95, 0.75, 0.55]);
-      this.drawPart(px, baseY + 0.76, -0.04, 0.45, 0.14, 0.52, [0.92, 0.22, 0.22]);
-      this.drawPart(px - 0.16, baseY - 0.52 + stride * 0.12, stride * 0.22, 0.2, 0.46, 0.22, [0.22, 0.25, 0.32]);
-      this.drawPart(px + 0.16, baseY - 0.52 - stride * 0.12, -stride * 0.22, 0.2, 0.46, 0.22, [0.22, 0.25, 0.32]);
-      this.drawPart(px - 0.38, baseY + 0.04 - stride * 0.16, -stride * 0.2, 0.16, 0.42, 0.16, [0.95, 0.75, 0.55]);
-      this.drawPart(px + 0.38, baseY + 0.04 + stride * 0.16, stride * 0.2, 0.16, 0.42, 0.16, [0.95, 0.75, 0.55]);
-    }
-    if (model.shieldT > 0) {
-      this.drawPart(px, 0.82 + jumpOffset, 0, 0.95, 1.35, 0.85, [0.2, 0.9, 0.95]);
     }
   }
   draw(model) {
@@ -2318,11 +2254,6 @@ class RunnerGL {
     const proj = runnerMat4.perspective(Math.PI / 3.1, this.width / this.height, 0.1, 100);
     this._vp = runnerMat4.multiply(proj, view);
     this.drawTrack(model);
-    for (const e of model.entities) {
-      if (e.z > RUNNER_Z_MAX || e.z < -1.5) continue;
-      this.drawEntity(e, model.animTime);
-    }
-    this.drawRunner(model, px);
   }
   dispose() {
     const gl = this.gl;
@@ -2333,8 +2264,70 @@ class RunnerGL {
     }
   }
 }
+const RUNNER_SPRITE_PATHS = {
+  coin: 'assets/runner-coin.png',
+  train: 'assets/runner-train.png',
+  low: 'assets/runner-barrier-low.png',
+  high: 'assets/runner-barrier-high.png',
+  magnet: 'assets/runner-power-magnet.png',
+  shield: 'assets/runner-power-shield.png',
+  double: 'assets/runner-power-double.png',
+  run: 'assets/runner-player-run.png',
+  jump: 'assets/runner-player-jump.png',
+  roll: 'assets/runner-player-roll.png'
+};
+const runnerSpriteCache = {};
+function runnerSprite(key) {
+  if (runnerSpriteCache[key] !== undefined) return runnerSpriteCache[key];
+  const src = RUNNER_SPRITE_PATHS[key];
+  if (!src || typeof Image === 'undefined') {
+    runnerSpriteCache[key] = null;
+    return null;
+  }
+  const img = new Image();
+  img.src = src;
+  runnerSpriteCache[key] = img;
+  return img;
+}
+function runnerSpriteReady(img) {
+  return Boolean(img && img.complete && img.naturalWidth > 0);
+}
+function runnerDrawSprites(ctx, model) {
+  const ordered = model.entities
+    .filter(e => e.z <= RUNNER_Z_MAX && e.z > -1.5)
+    .sort((a, b) => b.z - a.z);
+  for (const e of ordered) {
+    const p = runnerProject(e.lane, e.z);
+    const img = runnerSprite(e.kind);
+    if (!runnerSpriteReady(img)) continue;
+    const bob = e.kind === 'coin' || e.kind === 'magnet' || e.kind === 'shield' || e.kind === 'double'
+      ? Math.sin(model.animTime * 4.5 + e.z) * 5 * p.scale
+      : 0;
+    const spinX = e.kind === 'coin'
+      ? Math.max(0.22, Math.abs(Math.cos(model.animTime * 5 + e.z)))
+      : 1;
+    const baseW = e.kind === 'train' ? 118 : e.kind === 'low' || e.kind === 'high' ? 96 : e.kind === 'coin' ? 34 : 42;
+    const baseH = e.kind === 'train' ? 132 : e.kind === 'low' ? 44 : e.kind === 'high' ? 88 : e.kind === 'coin' ? 34 : 42;
+    const yLift = e.kind === 'high' ? 46 : e.kind === 'low' ? 12 : 24;
+    const w = baseW * p.scale * spinX;
+    const h = baseH * p.scale;
+    const dx = p.x - w * 0.5;
+    const dy = p.y - yLift * p.scale - h + bob;
+    ctx.drawImage(img, dx, dy, w, h);
+  }
+  const pose = model.rollT > 0 ? 'roll' : model.jumpT > 0 ? 'jump' : 'run';
+  const playerImg = runnerSprite(pose);
+  if (runnerSpriteReady(playerImg)) {
+    const pp = runnerProject(model.laneX, 0);
+    const jumpPx = model.jumpT > 0 ? Math.sin((1 - model.jumpT / 0.55) * Math.PI) * 92 : 0;
+    const w = pose === 'roll' ? 68 : 58;
+    const h = pose === 'roll' ? 44 : 74;
+    ctx.drawImage(playerImg, pp.x - w * 0.5, pp.y - h - jumpPx, w, h);
+  }
+}
 function runnerDrawHud(ctx, model) {
   ctx.clearRect(0, 0, RUNNER_W, RUNNER_H);
+  runnerDrawSprites(ctx, model);
   for (const p of model.particles) {
     const alpha = p.life / p.max;
     ctx.globalAlpha = Math.max(0, alpha);
