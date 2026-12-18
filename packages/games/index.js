@@ -2039,379 +2039,302 @@ export class RunnerModel {
     }
   }
 }
-const RUNNER_W = 320,
-  RUNNER_H = 240,
-  RUNNER_HORIZON = 90,
-  RUNNER_PLAYER_Y = 200,
+const RUNNER_W = 640,
+  RUNNER_H = 480,
+  RUNNER_HORIZON = 180,
+  RUNNER_PLAYER_Y = 400,
   RUNNER_Z_MAX = 30;
 function runnerProject(lane, z) {
   const t = clamp(1 - z / RUNNER_Z_MAX, 0, 1);
-  const spread = 15 + 65 * t;
+  const spread = 30 + 130 * t;
   return {
     x: RUNNER_W / 2 + (lane - 1) * spread,
     y: RUNNER_HORIZON + (RUNNER_PLAYER_Y - RUNNER_HORIZON) * t,
     scale: 0.12 + 0.88 * t
   };
 }
-function runnerDrawSky(ctx, model) {
-  const g = ctx.createLinearGradient(0, 0, 0, RUNNER_HORIZON);
-  g.addColorStop(0, '#001040');
-  g.addColorStop(0.5, '#2050a0');
-  g.addColorStop(1, '#60a0d0');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, RUNNER_W, RUNNER_HORIZON);
-  ctx.fillStyle = 'rgba(255,255,255,0.6)';
-  for (let i = 0; i < 20; i++) {
-    const sx = (i * 97) % RUNNER_W;
-    const sy = (i * 31) % Math.floor(RUNNER_HORIZON * 0.6);
-    ctx.fillRect(sx, sy, 1, 1);
+function runnerWorldX(lane) {
+  return (1 - lane) * 1.5;
+}
+const RUNNER_VERT = `attribute vec3 aPosition;
+attribute vec3 aNormal;
+uniform mat4 uMVP;
+uniform mat4 uModel;
+varying vec3 vNormal;
+void main() {
+  vNormal = mat3(uModel) * aNormal;
+  gl_Position = uMVP * vec4(aPosition, 1.0);
+}`;
+const RUNNER_FRAG = `precision mediump float;
+varying vec3 vNormal;
+uniform vec3 uColor;
+uniform vec3 uLightDir;
+void main() {
+  vec3 n = normalize(vNormal);
+  float diff = max(dot(n, normalize(uLightDir)), 0.0);
+  gl_FragColor = vec4(uColor * (0.35 + 0.65 * diff), 1.0);
+}`;
+function runnerVecSub(a, b) {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+function runnerVecCross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+function runnerVecDot(a, b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+function runnerVecNorm(v) {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+const runnerMat4 = {
+  identity() {
+    return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  },
+  multiply(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        let sum = 0;
+        for (let k = 0; k < 4; k++) sum += a[k * 4 + r] * b[c * 4 + k];
+        o[c * 4 + r] = sum;
+      }
+    }
+    return o;
+  },
+  perspective(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) / (near - far), -1,
+      0, 0, (2 * far * near) / (near - far), 0
+    ]);
+  },
+  lookAt(eye, target, up) {
+    const f = runnerVecNorm(runnerVecSub(target, eye));
+    const s = runnerVecNorm(runnerVecCross(f, up));
+    const u = runnerVecCross(s, f);
+    return new Float32Array([
+      s[0], u[0], -f[0], 0,
+      s[1], u[1], -f[1], 0,
+      s[2], u[2], -f[2], 0,
+      -runnerVecDot(s, eye), -runnerVecDot(u, eye), runnerVecDot(f, eye), 1
+    ]);
+  },
+  translate(x, y, z) {
+    return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]);
+  },
+  scale(x, y, z) {
+    return new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1]);
   }
-  const cloudShift = (model.animTime * 6) % 140;
-  for (let i = 0; i < 4; i++) {
-    const cx = ((i * 100 - cloudShift) % 400 + 400) % 400 - 40;
-    const cy = 15 + (i % 2) * 20;
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillRect(cx, cy, 40, 6);
-    ctx.fillRect(cx + 8, cy - 4, 24, 4);
+};
+function runnerCreateBox(gl) {
+  const v = [], n = [];
+  function face(verts, normal) {
+    const [a, b, c, d] = verts;
+    v.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (let i = 0; i < 6; i++) n.push(...normal);
   }
-  const shift = (model.distance * 0.5) % 200;
-  for (let i = -1; i < 8; i++) {
-    const bx = i * 40 - shift;
-    const bh = 12 + ((i * 37) % 24);
-    ctx.fillStyle = '#101830';
-    ctx.fillRect(bx, RUNNER_HORIZON - bh, 32, bh);
-    ctx.fillStyle = 'rgba(255,220,100,0.5)';
-    for (let j = 0; j < 3; j++) {
-      if ((i * 7 + j) % 3 === 0) continue;
-      ctx.fillRect(bx + 4 + j * 9, RUNNER_HORIZON - bh + 4, 3, 4);
+  const h = 0.5;
+  face([[-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]], [0, 0, 1]);
+  face([[h, -h, -h], [-h, -h, -h], [-h, h, -h], [h, h, -h]], [0, 0, -1]);
+  face([[h, -h, h], [h, -h, -h], [h, h, -h], [h, h, h]], [1, 0, 0]);
+  face([[-h, -h, -h], [-h, -h, h], [-h, h, h], [-h, h, -h]], [-1, 0, 0]);
+  face([[-h, h, h], [h, h, h], [h, h, -h], [-h, h, -h]], [0, 1, 0]);
+  face([[-h, -h, -h], [h, -h, -h], [h, -h, h], [-h, -h, h]], [0, -1, 0]);
+  const posBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  const normBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(n), gl.STATIC_DRAW);
+  return { posBuf, normBuf, count: v.length / 3 };
+}
+class RunnerGL {
+  constructor(canvas) {
+    const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+    if (!gl) throw new Error('WebGL not supported');
+    this.gl = gl;
+    this.width = canvas.width;
+    this.height = canvas.height;
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, RUNNER_VERT);
+    gl.compileShader(vs);
+    if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) throw new Error('Vertex shader: ' + gl.getShaderInfoLog(vs));
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, RUNNER_FRAG);
+    gl.compileShader(fs);
+    if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) throw new Error('Fragment shader: ' + gl.getShaderInfoLog(fs));
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('Program: ' + gl.getProgramInfoLog(prog));
+    this.program = prog;
+    this.box = runnerCreateBox(gl);
+    this.uMVP = gl.getUniformLocation(prog, 'uMVP');
+    this.uModel = gl.getUniformLocation(prog, 'uModel');
+    this.uColor = gl.getUniformLocation(prog, 'uColor');
+    this.uLightDir = gl.getUniformLocation(prog, 'uLightDir');
+    this.aPos = gl.getAttribLocation(prog, 'aPosition');
+    this.aNorm = gl.getAttribLocation(prog, 'aNormal');
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+    gl.viewport(0, 0, this.width, this.height);
+    this._vp = runnerMat4.identity();
+  }
+  drawBox(modelMat, color) {
+    const gl = this.gl;
+    const mvp = runnerMat4.multiply(this._vp, modelMat);
+    gl.uniformMatrix4fv(this.uMVP, false, mvp);
+    gl.uniformMatrix4fv(this.uModel, false, modelMat);
+    gl.uniform3fv(this.uColor, color);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.box.posBuf);
+    gl.enableVertexAttribArray(this.aPos);
+    gl.vertexAttribPointer(this.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.box.normBuf);
+    gl.enableVertexAttribArray(this.aNorm);
+    gl.vertexAttribPointer(this.aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, this.box.count);
+  }
+  draw(model) {
+    const gl = this.gl;
+    gl.clearColor(0.5, 0.7, 0.9, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.program);
+    gl.uniform3fv(this.uLightDir, [0.4, 0.8, 0.4]);
+    const view = runnerMat4.lookAt([0, 2.5, -6], [0, 0.5, 5], [0, 1, 0]);
+    const proj = runnerMat4.perspective(Math.PI / 3, this.width / this.height, 0.1, 100);
+    this._vp = runnerMat4.multiply(proj, view);
+    this.drawBox(runnerMat4.multiply(runnerMat4.translate(0, -0.1, 12), runnerMat4.scale(40, 0.1, 40)), [0.3, 0.55, 0.3]);
+    this.drawBox(runnerMat4.multiply(runnerMat4.translate(0, 0, 12), runnerMat4.scale(5, 0.02, 40)), [0.45, 0.45, 0.45]);
+    for (const e of model.entities) {
+      if (e.z > RUNNER_Z_MAX || e.z < -1.5) continue;
+      const ex = runnerWorldX(e.lane);
+      if (e.kind === 'coin') {
+        const spin = Math.max(0.15, Math.abs(Math.cos(model.animTime * 4 + e.z)));
+        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 0.6, e.z), runnerMat4.scale(0.4 * spin, 0.4, 0.4)), [1.0, 0.85, 0.1]);
+      } else if (e.kind === 'train') {
+        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 1.0, e.z), runnerMat4.scale(1.3, 2.0, 3.0)), [0.75, 0.15, 0.15]);
+      } else if (e.kind === 'low') {
+        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 0.3, e.z), runnerMat4.scale(1.3, 0.5, 0.4)), [1.0, 0.55, 0.0]);
+      } else if (e.kind === 'high') {
+        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 1.5, e.z), runnerMat4.scale(1.3, 0.5, 0.3)), [0.5, 0.5, 0.55]);
+      } else {
+        const color = e.kind === 'magnet' ? [1.0, 0.3, 1.0] : e.kind === 'shield' ? [0.3, 1.0, 1.0] : [1.0, 1.0, 0.3];
+        this.drawBox(runnerMat4.multiply(runnerMat4.translate(ex, 0.6, e.z), runnerMat4.scale(0.5, 0.5, 0.5)), color);
+      }
+    }
+    const px = runnerWorldX(model.laneX);
+    let py = 0.6;
+    if (model.jumpT > 0) {
+      const prog = 1 - model.jumpT / 0.55;
+      py += Math.sin(prog * Math.PI) * 1.5;
+    }
+    const bodyScale = model.rollT > 0 ? 0.5 : 1;
+    this.drawBox(runnerMat4.multiply(runnerMat4.translate(px, py, 0), runnerMat4.scale(0.6, 0.7 * bodyScale, 0.4)), [1.0, 0.85, 0.15]);
+    if (model.rollT <= 0) {
+      this.drawBox(runnerMat4.multiply(runnerMat4.translate(px, py + 0.55, 0), runnerMat4.scale(0.4, 0.4, 0.4)), [0.95, 0.75, 0.55]);
+    }
+    if (model.shieldT > 0) {
+      this.drawBox(runnerMat4.multiply(runnerMat4.translate(px, py, 0), runnerMat4.scale(0.9, 1.1, 0.7)), [0.2, 0.9, 0.9]);
+    }
+  }
+  dispose() {
+    const gl = this.gl;
+    if (this.program) gl.deleteProgram(this.program);
+    if (this.box) {
+      gl.deleteBuffer(this.box.posBuf);
+      gl.deleteBuffer(this.box.normBuf);
     }
   }
 }
-function runnerDrawTrack(ctx, model) {
-  ctx.fillStyle = '#181818';
-  ctx.fillRect(0, RUNNER_HORIZON, RUNNER_W, RUNNER_H - RUNNER_HORIZON);
-  ctx.fillStyle = '#303030';
-  ctx.fillRect(0, RUNNER_HORIZON, RUNNER_W, RUNNER_H - RUNNER_HORIZON);
-  const leftEdge = -0.5, rightEdge = 2.5;
-  const tl = runnerProject(leftEdge, 0), tr = runnerProject(rightEdge, 0);
-  const fl = runnerProject(leftEdge, RUNNER_Z_MAX), fr = runnerProject(rightEdge, RUNNER_Z_MAX);
-  ctx.fillStyle = '#505050';
-  ctx.beginPath();
-  ctx.moveTo(tl.x, tl.y);
-  ctx.lineTo(tr.x, tr.y);
-  ctx.lineTo(fr.x, fr.y);
-  ctx.lineTo(fl.x, fl.y);
-  ctx.closePath();
-  ctx.fill();
-  const spacing = 2.2;
-  const offset = (model.distance * 1.25) % spacing;
-  for (let i = 0; i < 20; i++) {
-    const z = i * spacing - offset;
-    if (z < 0 || z > RUNNER_Z_MAX) continue;
-    const l = runnerProject(leftEdge, z);
-    const r = runnerProject(rightEdge, z);
-    const h = Math.max(1, 4 * l.scale);
-    ctx.fillStyle = '#202020';
-    ctx.fillRect(l.x, l.y - h / 2, r.x - l.x, h);
-  }
-  ctx.strokeStyle = '#c0c0c0';
-  ctx.setLineDash([4, 4]);
-  for (const lane of [0.5, 1.5]) {
-    const near = runnerProject(lane, 0);
-    const far = runnerProject(lane, RUNNER_Z_MAX);
-    ctx.beginPath();
-    ctx.moveTo(near.x, near.y);
-    ctx.lineTo(far.x, far.y);
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 2;
-  for (const edge of [leftEdge, rightEdge]) {
-    const near = runnerProject(edge, 0);
-    const far = runnerProject(edge, RUNNER_Z_MAX);
-    ctx.beginPath();
-    ctx.moveTo(near.x, near.y);
-    ctx.lineTo(far.x, far.y);
-    ctx.stroke();
-  }
-  ctx.lineWidth = 1;
-}
-function runnerDrawEntity(ctx, e, p, model) {
-  const s = p.scale;
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  if (e.kind === 'coin') {
-    const spin = Math.abs(Math.cos(model.animTime * 4 + e.z));
-    const r = 8 * s;
-    ctx.fillStyle = '#ffcc00';
-    ctx.beginPath();
-    ctx.ellipse(0, -r, Math.max(1, r * spin), r, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#a06000';
-    ctx.lineWidth = Math.max(1, 1.5 * s);
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,200,0.8)';
-    if (spin > 0.3) {
-      ctx.beginPath();
-      ctx.ellipse(-r * 0.3 * spin, -r * 1.3, Math.max(0.5, r * 0.15 * spin), r * 0.25, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (e.kind === 'train') {
-    const w = 56 * s, h = 70 * s;
-    ctx.fillStyle = e.long ? '#a02020' : '#c02020';
-    ctx.fillRect(-w / 2, -h, w, h);
-    ctx.fillStyle = '#404040';
-    ctx.fillRect(-w / 2, -h * 0.18, w, h * 0.18);
-    ctx.fillStyle = '#80c0ff';
-    const winW = w * 0.22, winH = h * 0.28;
-    for (let i = 0; i < 2; i++) {
-      ctx.fillRect(-w / 2 + w * 0.06 + i * w * 0.42, -h * 0.78, winW, winH);
-      ctx.fillStyle = 'rgba(255,255,255,0.4)';
-      ctx.fillRect(-w / 2 + w * 0.06 + i * w * 0.42, -h * 0.78, winW * 0.3, winH);
-      ctx.fillStyle = '#80c0ff';
-    }
-    ctx.fillStyle = '#ffff00';
-    ctx.beginPath();
-    ctx.arc(-w * 0.35, -h * 0.9, Math.max(1, 2 * s), 0, Math.PI * 2);
-    ctx.arc(w * 0.35, -h * 0.9, Math.max(1, 2 * s), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#000';
-    for (let i = 0; i < 2; i++) {
-      ctx.beginPath();
-      ctx.arc(-w * 0.25 + i * w * 0.5, -h * 0.1, Math.max(1, 3 * s), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-w / 2, -h, w, h);
-  } else if (e.kind === 'low') {
-    const w = 50 * s, h = 14 * s;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(-w / 2, -h, w, h);
-    ctx.fillStyle = '#ffcc00';
-    const stripe = w / 5;
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-w / 2 + i * stripe * 2, -h);
-      ctx.lineTo(-w / 2 + i * stripe * 2 + stripe, -h);
-      ctx.lineTo(-w / 2 + i * stripe * 2 + stripe * 1.5, 0);
-      ctx.lineTo(-w / 2 + i * stripe * 2 + stripe * 0.5, 0);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-w / 2, -h, w, h);
-  } else if (e.kind === 'high') {
-    const w = 52 * s, h = 36 * s;
-    ctx.fillStyle = '#606060';
-    ctx.fillRect(-w / 2, -h - 4 * s, w, h);
-    ctx.fillStyle = '#c00000';
-    ctx.fillRect(-w / 2, -h - 4 * s, w, 3 * s);
-    ctx.fillStyle = '#ffcc00';
-    ctx.fillRect(-w / 2 + w * 0.4, -h * 0.6, w * 0.2, h * 0.2);
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-w / 2, -h - 4 * s, w, h);
-  } else if (e.kind === 'magnet' || e.kind === 'shield' || e.kind === 'double') {
-    const r = 10 * s;
-    const color = e.kind === 'magnet' ? '#ff40ff' : e.kind === 'shield' ? '#40ffff' : '#ffff40';
-    const edge = e.kind === 'magnet' ? '#800080' : e.kind === 'shield' ? '#008080' : '#808000';
-    const label = e.kind === 'magnet' ? 'M' : e.kind === 'shield' ? 'S' : '×2';
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(0, -r, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = e.kind === 'double' ? '#000' : '#fff';
-    ctx.font = 'bold ' + Math.max(8, 10 * s) + 'px "Courier New", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, 0, -r);
-  }
-  ctx.restore();
-}
-function runnerDrawEntities(ctx, model) {
-  const sorted = model.entities.slice().sort((a, b) => b.z - a.z);
-  for (const e of sorted) {
-    if (e.z > RUNNER_Z_MAX) continue;
-    const p = runnerProject(e.lane, e.z);
-    if (p.y < RUNNER_HORIZON) continue;
-    runnerDrawEntity(ctx, e, p, model);
-  }
-}
-function runnerDrawPlayer(ctx, model) {
-  const pp = runnerProject(model.laneX, 0);
-  const s = pp.scale;
-  let yOff = 0, squash = 1;
-  if (model.jumpT > 0) {
-    const prog = 1 - model.jumpT / 0.55;
-    yOff = -Math.sin(prog * Math.PI) * 42;
-  }
-  if (model.rollT > 0) squash = 0.45;
-  const legPhase = model.animTime * 12;
-  ctx.save();
-  ctx.translate(pp.x, pp.y + yOff);
-  const pw = 18 * s, ph = 34 * s * squash;
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.beginPath();
-  ctx.ellipse(0, 2 * s, pw * 0.7, 4 * s, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (model.rollT <= 0) {
-    const legSwing = Math.sin(legPhase) * 6 * s;
-    ctx.fillStyle = '#2040a0';
-    ctx.fillRect(-pw * 0.4, -ph * 0.35 + legSwing, pw * 0.35, ph * 0.35);
-    ctx.fillRect(pw * 0.05, -ph * 0.35 - legSwing, pw * 0.35, ph * 0.35);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(-pw * 0.4, -ph * 0.08 + legSwing, pw * 0.35, 3 * s);
-    ctx.fillRect(pw * 0.05, -ph * 0.08 - legSwing, pw * 0.35, 3 * s);
-  }
-  ctx.fillStyle = '#ffcc00';
-  ctx.fillRect(-pw / 2, -ph, pw, ph * 0.7);
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(-pw / 2, -ph, pw, ph * 0.7);
-  if (model.jumpT > 0) {
-    ctx.fillStyle = '#ffcc00';
-    ctx.fillRect(-pw * 0.7, -ph * 1.05, pw * 0.25, ph * 0.4);
-    ctx.fillRect(pw * 0.45, -ph * 1.05, pw * 0.25, ph * 0.4);
-  } else if (model.rollT <= 0) {
-    const armSwing = Math.sin(legPhase + Math.PI) * 5 * s;
-    ctx.fillStyle = '#ffcc00';
-    ctx.fillRect(-pw * 0.65, -ph * 0.9 + armSwing, pw * 0.2, ph * 0.45);
-    ctx.fillRect(pw * 0.45, -ph * 0.9 - armSwing, pw * 0.2, ph * 0.45);
-  }
-  const headR = 6 * s;
-  ctx.fillStyle = '#f0c090';
-  ctx.beginPath();
-  ctx.arc(0, -ph - headR + 2 * s, headR, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#000';
-  ctx.stroke();
-  ctx.fillStyle = '#603010';
-  ctx.beginPath();
-  ctx.arc(0, -ph - headR + 1 * s, headR, Math.PI, Math.PI * 2);
-  ctx.fill();
-  if (model.shieldT > 0) {
-    const pulse = 0.5 + Math.sin(model.animTime * 8) * 0.5;
-    ctx.strokeStyle = 'rgba(64,255,255,' + (0.5 + pulse * 0.5) + ')';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, -ph / 2, pw * 1.1, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-function runnerDrawParticles(ctx, model) {
+function runnerDrawHud(ctx, model) {
+  ctx.clearRect(0, 0, RUNNER_W, RUNNER_H);
   for (const p of model.particles) {
     const alpha = p.life / p.max;
+    ctx.globalAlpha = Math.max(0, alpha);
     ctx.fillStyle = p.color;
-    ctx.globalAlpha = alpha;
-    const size = Math.max(1, Math.round(3 * alpha));
+    const size = Math.max(1, Math.round(4 * alpha));
     ctx.fillRect(Math.round(p.x), Math.round(p.y), size, size);
   }
   ctx.globalAlpha = 1;
-}
-function runnerDrawHUD(ctx, model) {
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(0, 0, RUNNER_W, 26);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(0, 0, RUNNER_W, 44);
   ctx.fillStyle = '#ffff00';
-  ctx.font = 'bold 11px "Courier New", monospace';
-  ctx.fillText('SCORE', 6, 8);
+  ctx.font = 'bold 16px "Courier New", monospace';
+  ctx.fillText('SCORE', 12, 14);
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 14px "Courier New", monospace';
-  ctx.fillText(String(model.score), 6, 20);
+  ctx.font = 'bold 22px "Courier New", monospace';
+  ctx.fillText(String(model.score), 12, 34);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffcc00';
-  ctx.font = 'bold 12px "Courier New", monospace';
-  ctx.fillText('★ ' + model.coins, RUNNER_W - 6, 14);
+  ctx.font = 'bold 18px "Courier New", monospace';
+  ctx.fillText('★ ' + model.coins, RUNNER_W - 12, 22);
   if (model.multiplier > 1) {
     ctx.fillStyle = '#ffff40';
-    ctx.fillText('×' + model.multiplier, RUNNER_W - 6, 4);
+    ctx.fillText('×' + model.multiplier, RUNNER_W - 12, 42);
   }
   ctx.textAlign = 'left';
-  ctx.font = '10px "Courier New", monospace';
-  let py = 32;
-  if (model.magnetT > 0) { ctx.fillStyle = '#ff40ff'; ctx.fillText('MAGNET ' + Math.ceil(model.magnetT) + 's', 6, py); py += 12; }
-  if (model.shieldT > 0) { ctx.fillStyle = '#40ffff'; ctx.fillText('SHIELD ' + Math.ceil(model.shieldT) + 's', 6, py); py += 12; }
-  if (model.doubleT > 0) { ctx.fillStyle = '#ffff40'; ctx.fillText('2X SCORE ' + Math.ceil(model.doubleT) + 's', 6, py); }
-  ctx.textAlign = 'left';
-}
-function runnerDrawOverlay(ctx, model) {
+  ctx.font = '13px "Courier New", monospace';
+  let py = 56;
+  if (model.magnetT > 0) { ctx.fillStyle = '#ff40ff'; ctx.fillText('MAGNET ' + Math.ceil(model.magnetT) + 's', 12, py); py += 16; }
+  if (model.shieldT > 0) { ctx.fillStyle = '#40ffff'; ctx.fillText('SHIELD ' + Math.ceil(model.shieldT) + 's', 12, py); py += 16; }
+  if (model.doubleT > 0) { ctx.fillStyle = '#ffff40'; ctx.fillText('2X SCORE ' + Math.ceil(model.doubleT) + 's', 12, py); }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (model.state === 'idle') {
     ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.fillRect(0, 0, RUNNER_W, RUNNER_H);
+    ctx.fillRect(0, RUNNER_H / 2 - 100, RUNNER_W, 200);
     ctx.fillStyle = '#ff4040';
-    ctx.font = 'bold 26px "Courier New", monospace';
-    ctx.fillText('SURF RUNNER', RUNNER_W / 2, 70);
+    ctx.font = 'bold 52px "Courier New", monospace';
+    ctx.fillText('SURF RUNNER', RUNNER_W / 2, RUNNER_H / 2 - 40);
     ctx.fillStyle = '#ffff00';
-    ctx.font = 'bold 20px "Courier New", monospace';
-    ctx.fillText('98', RUNNER_W / 2, 96);
+    ctx.font = 'bold 40px "Courier New", monospace';
+    ctx.fillText('98', RUNNER_W / 2, RUNNER_H / 2 + 8);
     ctx.fillStyle = '#fff';
-    ctx.font = '11px "Courier New", monospace';
-    ctx.fillText('← → switch lanes   ↑ jump   ↓ roll', RUNNER_W / 2, 140);
+    ctx.font = '20px "Courier New", monospace';
+    ctx.fillText('← → switch lanes   ↑ jump   ↓ roll', RUNNER_W / 2, RUNNER_H / 2 + 56);
     ctx.fillStyle = '#80ff80';
-    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.font = 'bold 24px "Courier New", monospace';
     ctx.globalAlpha = Math.floor(model.animTime * 3) % 2 === 0 ? 1 : 0.4;
-    ctx.fillText('PRESS SPACE TO START', RUNNER_W / 2, 175);
+    ctx.fillText('PRESS SPACE TO START', RUNNER_W / 2, RUNNER_H / 2 + 96);
     ctx.globalAlpha = 1;
   } else if (model.state === 'paused') {
     ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.fillRect(0, 0, RUNNER_W, RUNNER_H);
+    ctx.fillRect(0, RUNNER_H / 2 - 60, RUNNER_W, 120);
     ctx.fillStyle = '#fff';
-    ctx.font = 'bold 24px "Courier New", monospace';
-    ctx.fillText('PAUSED', RUNNER_W / 2, RUNNER_H / 2 - 10);
-    ctx.font = '11px "Courier New", monospace';
-    ctx.fillText('Press P to resume', RUNNER_W / 2, RUNNER_H / 2 + 16);
+    ctx.font = 'bold 44px "Courier New", monospace';
+    ctx.fillText('PAUSED', RUNNER_W / 2, RUNNER_H / 2 - 14);
+    ctx.font = '18px "Courier New", monospace';
+    ctx.fillText('Press P to resume', RUNNER_W / 2, RUNNER_H / 2 + 30);
   } else if (model.state === 'over') {
     ctx.fillStyle = 'rgba(0,0,0,0.75)';
     ctx.fillRect(0, 0, RUNNER_W, RUNNER_H);
     ctx.fillStyle = '#ff4040';
-    ctx.font = 'bold 24px "Courier New", monospace';
-    ctx.fillText('GAME OVER', RUNNER_W / 2, 50);
+    ctx.font = 'bold 44px "Courier New", monospace';
+    ctx.fillText('GAME OVER', RUNNER_W / 2, RUNNER_H / 2 - 110);
     ctx.fillStyle = '#fff';
-    ctx.font = '12px "Courier New", monospace';
-    ctx.fillText('Distance: ' + Math.floor(model.distance) + ' m', RUNNER_W / 2, 90);
-    ctx.fillText('Coins: ' + model.coins + '  (x10)', RUNNER_W / 2, 108);
+    ctx.font = '20px "Courier New", monospace';
+    ctx.fillText('Distance: ' + Math.floor(model.distance) + ' m', RUNNER_W / 2, RUNNER_H / 2 - 50);
+    ctx.fillText('Coins: ' + model.coins, RUNNER_W / 2, RUNNER_H / 2 - 20);
     ctx.fillStyle = '#ffff00';
-    ctx.font = 'bold 15px "Courier New", monospace';
-    ctx.fillText('Score: ' + model.score, RUNNER_W / 2, 135);
+    ctx.font = 'bold 28px "Courier New", monospace';
+    ctx.fillText('Score: ' + model.score, RUNNER_W / 2, RUNNER_H / 2 + 24);
     if (model.newBest) {
       ctx.fillStyle = '#80ff80';
-      ctx.font = 'bold 13px "Courier New", monospace';
-      ctx.fillText('★ NEW BEST! ★', RUNNER_W / 2, 160);
+      ctx.font = 'bold 22px "Courier New", monospace';
+      ctx.fillText('★ NEW BEST! ★', RUNNER_W / 2, RUNNER_H / 2 + 60);
     }
     ctx.fillStyle = '#fff';
-    ctx.font = '11px "Courier New", monospace';
-    ctx.fillText('Press SPACE or ENTER to play again', RUNNER_W / 2, 195);
+    ctx.font = '18px "Courier New", monospace';
+    ctx.fillText('Press SPACE or tap to play again', RUNNER_W / 2, RUNNER_H / 2 + 106);
   }
   ctx.textAlign = 'left';
-}
-function runnerDraw(ctx, model) {
-  ctx.save();
-  if (model.shakeT > 0) {
-    const s = model.shakeT * 16;
-    ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
-  }
-  runnerDrawSky(ctx, model);
-  runnerDrawTrack(ctx, model);
-  runnerDrawEntities(ctx, model);
-  runnerDrawPlayer(ctx, model);
-  runnerDrawParticles(ctx, model);
-  ctx.restore();
-  runnerDrawHUD(ctx, model);
-  if (model.flashT > 0) {
-    ctx.fillStyle = 'rgba(255,255,255,' + (model.flashT * 2) + ')';
-    ctx.fillRect(0, 0, RUNNER_W, RUNNER_H);
-  }
-  runnerDrawOverlay(ctx, model);
 }
 function openRunner(sys, args) {
   const win = sys.wm.create({
@@ -2469,24 +2392,30 @@ function openRunner(sys, args) {
   const wrapper = element('div', 'runner-wrapper');
   wrapper.tabIndex = 0;
   wrapper.setAttribute('aria-label', 'Surf Runner 98 game');
-  const canvas = document.createElement('canvas');
-  canvas.width = RUNNER_W;
-  canvas.height = RUNNER_H;
-  canvas.className = 'runner-canvas';
-  wrapper.append(canvas);
+  const viewport = element('div', 'runner-viewport');
+  const glCanvas = document.createElement('canvas');
+  glCanvas.width = RUNNER_W;
+  glCanvas.height = RUNNER_H;
+  glCanvas.className = 'runner-gl';
+  const hudCanvas = document.createElement('canvas');
+  hudCanvas.width = RUNNER_W;
+  hudCanvas.height = RUNNER_H;
+  hudCanvas.className = 'runner-hud';
+  viewport.append(glCanvas, hudCanvas);
+  wrapper.append(viewport);
   win.body.append(wrapper);
   const controls = element('div', 'runner-controls');
   controls.innerHTML = '<button class="runner-btn" data-key="left" aria-label="Move left">◀</button><button class="runner-btn" data-key="down" aria-label="Roll">▼</button><button class="runner-btn" data-key="up" aria-label="Jump">▲</button><button class="runner-btn" data-key="right" aria-label="Move right">▶</button>';
   win.body.append(controls);
   const status = statusBar(sys, win, 'Press SPACE to start');
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
+  const renderer = new RunnerGL(glCanvas);
+  const hudCtx = hudCanvas.getContext('2d');
   const resize = () => {
     const r = wrapper.getBoundingClientRect();
     let cw = r.width, ch = cw * 3 / 4;
     if (ch > r.height) { ch = r.height; cw = ch * 4 / 3; }
-    canvas.style.width = Math.max(1, Math.floor(cw)) + 'px';
-    canvas.style.height = Math.max(1, Math.floor(ch)) + 'px';
+    viewport.style.width = Math.max(1, Math.floor(cw)) + 'px';
+    viewport.style.height = Math.max(1, Math.floor(ch)) + 'px';
   };
   const ro = new ResizeObserver(resize);
   ro.observe(wrapper);
@@ -2502,7 +2431,8 @@ function openRunner(sys, args) {
       for (const s of model.sounds) sys.sound.play(s);
       model.sounds.length = 0;
     }
-    runnerDraw(ctx, model);
+    renderer.draw(model);
+    runnerDrawHud(hudCtx, model);
     const text = model.state === 'idle' ? 'Press SPACE to start. Arrow keys to move.' :
       model.state === 'running' ? 'Distance: ' + Math.floor(model.distance) + 'm · Coins: ' + model.coins + ' · Score: ' + model.score :
       model.state === 'paused' ? 'Paused. Press P to resume.' :
@@ -2558,6 +2488,7 @@ function openRunner(sys, args) {
     alive = false;
     cancelAnimationFrame(raf);
     win.el.removeEventListener('keydown', onKey);
+    renderer.dispose();
   });
   requestAnimationFrame(() => { resize(); wrapper.focus(); });
   return win;
