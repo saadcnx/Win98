@@ -12,6 +12,9 @@
 .runner-host { padding:0; }
 .runner-wrapper { flex:1; display:flex; align-items:center; justify-content:center; background:#000; outline:none; min-height:0; }
 .runner-canvas { image-rendering:pixelated; image-rendering:crisp-edges; display:block; background:#000; }
+.runner-controls { display:flex; flex:none; gap:2px; padding:4px; background:#c0c0c0; justify-content:center; border-top:1px solid #fff; }
+.runner-btn { flex:1; max-width:70px; min-height:38px; padding:4px; border:2px solid; border-color:#fff #404040 #404040 #fff; color:#000; background:#c0c0c0; font:bold 16px 'MS Sans Serif',Tahoma,Arial,sans-serif; cursor:pointer; user-select:none; touch-action:manipulation; }
+.runner-btn:active { border-color:#404040 #fff #fff #404040; }
 
 /* Minesweeper */
 .ms-host { background:#c0c0c0; overflow:auto; }

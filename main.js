@@ -299,7 +299,11 @@ sys.sound = {
       this.context ||= new Context();
       const ctx = this.context;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const notes = name === 'startup' ? [523.25, 659.25, 783.99, 1046.5] : name === 'shutdown' ? [783.99, 659.25, 523.25] : name === 'error' ? [220, 185] : [784];
+      const isGameplay = name === 'coin' || name === 'jump' || name === 'hit' || name === 'powerup';
+      const notes = name === 'startup' ? [523.25, 659.25, 783.99, 1046.5] : name === 'shutdown' ? [783.99, 659.25, 523.25] : name === 'error' ? [220, 185] : name === 'coin' ? [1318.5] : name === 'jump' ? [523.25, 783.99] : name === 'hit' ? [164.81, 110] : name === 'powerup' ? [523.25, 659.25, 783.99] : [784];
+      const step = isGameplay ? 0.05 : 0.1;
+      const decay = isGameplay ? 0.16 : 0.5;
+      const sustain = isGameplay ? 0.012 : 0.025;
       const now = ctx.currentTime,
         volume = Number(sys.settings.get('volume', 70)) / 100;
       notes.forEach((f, i) => {
@@ -307,13 +311,13 @@ sys.sound = {
           gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.value = f;
-        gain.gain.setValueAtTime(0, now + i * .1);
-        gain.gain.linearRampToValueAtTime(volume * .045, now + i * .1 + .025);
-        gain.gain.exponentialRampToValueAtTime(.0001, now + i * .1 + .5);
+        gain.gain.setValueAtTime(0, now + i * step);
+        gain.gain.linearRampToValueAtTime(volume * .045, now + i * step + sustain);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + i * step + decay);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + i * .1);
-        osc.stop(now + i * .1 + .6);
+        osc.start(now + i * step);
+        osc.stop(now + i * step + decay + 0.1);
       });
     } catch {}
   }
