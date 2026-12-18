@@ -2012,30 +2012,35 @@ export class RunnerModel {
     this.score = (Math.floor(this.distance) + this.coins * 10) * this.multiplier;
   }
   spawn() {
-    const laneBlock = 1 + Math.floor(this.rng() * 2);
-    const order = [0, 1, 2].sort(() => this.rng() - 0.5);
-    const blocked = order.slice(0, laneBlock);
-    const free = order[laneBlock];
-    if (this.rng() < 0.55) {
+    const lanes = [0, 1, 2];
+    for (let i = lanes.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+    }
+    const freeLane = lanes[0];
+    const farZ = 34;
+    const minGap = 9.5 + Math.min(4.5, this.speed * 0.9);
+    const nearestZ = this.entities.reduce((min, e) => (e.kind !== 'coin' && e.z > minGap * 0.4 ? Math.min(min, e.z) : min), Infinity);
+    const startZ = nearestZ < Infinity ? Math.max(farZ, nearestZ + minGap) : farZ;
+    const laneBlock = this.speed < 1.6 ? 1 : (this.rng() < 0.65 ? 1 : 2);
+    const blocked = lanes.slice(1, 1 + laneBlock);
+    if (this.rng() < 0.65) {
       const count = 3 + Math.floor(this.rng() * 3);
       for (let i = 0; i < count; i++) {
-        this.entities.push({ kind: 'coin', lane: free, z: 30 + i * 1.4, passed: false });
+        this.entities.push({ kind: 'coin', lane: freeLane, z: startZ + i * 1.5, passed: false });
       }
     }
     for (const lane of blocked) {
       const r = this.rng();
-      let kind;
-      if (r < 0.5) kind = 'train';
-      else if (r < 0.78) kind = 'low';
-      else kind = 'high';
-      const len = kind === 'train' ? 1 + Math.floor(this.rng() * 3) : 1;
+      const kind = r < 0.45 ? 'train' : (r < 0.75 ? 'low' : 'high');
+      const len = kind === 'train' ? (this.speed > 2.2 && this.rng() < 0.35 ? 2 : 1) : 1;
       for (let i = 0; i < len; i++) {
-        this.entities.push({ kind, lane, z: 30 + i * 4.5, passed: false, long: kind === 'train' && len > 1 });
+        this.entities.push({ kind, lane, z: startZ + i * 4.6, passed: false, long: kind === 'train' && len > 1 });
       }
     }
-    if (this.rng() < 0.07) {
+    if (this.rng() < 0.08) {
       const kinds = ['magnet', 'shield', 'double'];
-      this.entities.push({ kind: kinds[Math.floor(this.rng() * 3)], lane: free, z: 34, passed: false });
+      this.entities.push({ kind: kinds[Math.floor(this.rng() * 3)], lane: freeLane, z: startZ + 2.2, passed: false });
     }
   }
 }
@@ -2218,21 +2223,30 @@ class RunnerGL {
     this.drawBox(m, color);
   }
   drawTrack(model) {
-    this.drawPart(0, -0.16, 13, 44, 0.16, 44, [0.24, 0.52, 0.26]);
-    this.drawPart(0, -0.05, 13, 5.4, 0.1, 42, [0.32, 0.33, 0.36]);
+    this.drawPart(0, -0.18, 14, 52, 0.16, 52, [0.20, 0.54, 0.28]);
+    this.drawPart(0, -0.06, 14, 6.2, 0.12, 46, [0.28, 0.30, 0.35]);
+    this.drawPart(0, -0.02, 14, 5.5, 0.04, 46, [0.16, 0.17, 0.20]);
     const tieSpacing = 2.0;
     const offset = ((model.distance * 0.35) % tieSpacing + tieSpacing) % tieSpacing;
-    for (let z = -2 - offset; z <= RUNNER_Z_MAX + 2; z += tieSpacing) {
-      this.drawPart(0, 0.01, z, 4.9, 0.04, 0.32, [0.22, 0.16, 0.12]);
+    for (let z = -2 - offset; z <= RUNNER_Z_MAX + 3; z += tieSpacing) {
+      this.drawPart(0, 0.01, z, 5.1, 0.04, 0.32, [0.24, 0.17, 0.12]);
     }
     for (let lane = 0; lane < 3; lane++) {
       const lx = runnerWorldX(lane);
-      this.drawPart(lx - 0.36, 0.05, 13, 0.08, 0.07, 42, [0.72, 0.75, 0.80]);
-      this.drawPart(lx + 0.36, 0.05, 13, 0.08, 0.07, 42, [0.72, 0.75, 0.80]);
+      this.drawPart(lx - 0.36, 0.05, 14, 0.08, 0.07, 46, [0.76, 0.79, 0.85]);
+      this.drawPart(lx + 0.36, 0.05, 14, 0.08, 0.07, 46, [0.76, 0.79, 0.85]);
     }
-    for (let z = -2 - offset * 2; z <= RUNNER_Z_MAX + 2; z += 4.0) {
-      this.drawPart(-3.1, 0.45, z, 0.14, 0.9, 0.14, [0.85, 0.85, 0.88]);
-      this.drawPart(3.1, 0.45, z, 0.14, 0.9, 0.14, [0.85, 0.85, 0.88]);
+    for (let z = -2 - offset; z <= RUNNER_Z_MAX + 4; z += 4.0) {
+      this.drawPart(-3.25, 0.55, z, 0.16, 1.1, 0.16, [0.92, 0.92, 0.95]);
+      this.drawPart(-3.25, 1.02, z, 0.22, 0.12, 0.22, [0.22, 0.58, 0.92]);
+      this.drawPart(3.25, 0.55, z, 0.16, 1.1, 0.16, [0.92, 0.92, 0.95]);
+      this.drawPart(3.25, 1.02, z, 0.22, 0.12, 0.22, [0.95, 0.45, 0.20]);
+    }
+    for (let z = 4 - offset * 0.5; z <= RUNNER_Z_MAX + 6; z += 9.0) {
+      this.drawPart(-6.2, 1.6, z, 1.4, 3.2, 1.4, [0.34, 0.46, 0.62]);
+      this.drawPart(-6.2, 3.3, z, 1.6, 0.22, 1.6, [0.95, 0.82, 0.32]);
+      this.drawPart(6.2, 1.2, z + 3.0, 1.5, 2.4, 1.5, [0.38, 0.54, 0.44]);
+      this.drawPart(6.2, 2.5, z + 3.0, 1.7, 0.2, 1.7, [0.92, 0.52, 0.28]);
     }
   }
   drawEntity(e, animTime) {
